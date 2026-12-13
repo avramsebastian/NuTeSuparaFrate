@@ -5,12 +5,12 @@
 
 namespace BoardConstants
 {
-    constexpr int kPlayerCount = 4;
+    constexpr int kColorCount = 4;
     constexpr int kPiecesPerPlayer = 4;
 
     constexpr int kTrackLength = 40;
     constexpr int kHomeLength = 4;
-    constexpr int kSquaresBetweenStarts = kTrackLength / kPlayerCount;
+    constexpr int kSquaresBetweenStarts = kTrackLength / kColorCount;
 
     constexpr int kMinDiceValue = 1;
     constexpr int kMaxDiceValue = 6;

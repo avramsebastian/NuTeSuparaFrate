@@ -1,5 +1,6 @@
 ﻿#include "pch.h"
 
+#include "Board.h"
 #include "BoardConstants.h"
 #include "Game.h"
 #include "MockDice.h"
@@ -113,7 +114,7 @@ protected:
     }
 
     std::shared_ptr<MockDice> dice = std::make_shared<MockDice>();
-    Game game{ dice };
+    Game game{ dice, std::make_unique<Board>() };
     MockListener listener;
 
 private:
@@ -148,7 +149,12 @@ TEST_F(GameTest, NewGameIsNotStarted)
 
 TEST_F(GameTest, CreatingGameWithoutDiceThrows)
 {
-    EXPECT_THROW(Game{ nullptr }, std::invalid_argument);
+    EXPECT_THROW((Game{ nullptr, std::make_unique<Board>() }), std::invalid_argument);
+}
+
+TEST_F(GameTest, CreatingGameWithoutBoardThrows)
+{
+    EXPECT_THROW((Game{ std::make_shared<MockDice>(), nullptr }), std::invalid_argument);
 }
 
 TEST_F(GameTest, CurrentPlayerBeforeStartThrows)

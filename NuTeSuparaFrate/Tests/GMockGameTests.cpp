@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Board.h"
 #include "BoardConstants.h"
 #include "Game.h"
 #include "IDice.h"
@@ -43,7 +44,7 @@ TEST(GMockGameTest, RollDiceUsesInjectedGMockDiceAndNotifiesGMockListener)
     auto mockDice = std::make_shared<GMockDice>();
     NiceMock<GMockListener> mockListener;
 
-    Game concreteGame(mockDice);
+    Game concreteGame(mockDice, std::make_unique<Board>());
     IGame& game = concreteGame;
 
     EXPECT_CALL(*mockDice, Roll())
@@ -97,7 +98,7 @@ TEST(GMockGameTest, FullGamePlayedThroughIGameWithCaptureAndWinner)
     EXPECT_CALL(mockListener, OnPieceMoved(_, _)).Times(AtLeast(1));
     EXPECT_CALL(mockListener, OnGameOver(EColor::Red)).Times(1);
 
-    Game concreteGame(mockDice);
+    Game concreteGame(mockDice, std::make_unique<Board>());
     IGame& game = concreteGame;
 
     game.AddListener(&mockListener);

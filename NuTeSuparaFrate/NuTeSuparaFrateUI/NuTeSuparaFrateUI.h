@@ -2,6 +2,7 @@
 
 #include <QtWidgets/QMainWindow>
 #include <memory>
+#include <vector>
 
 #include "ui_NuTeSuparaFrateUI.h"
 #include "IGame.h"
@@ -9,6 +10,7 @@
 
 class QStackedWidget;
 class QLabel;
+class QPushButton;
 class BoardWidget;
 
 class NuTeSuparaFrateUI : public QMainWindow, public IGameListener
@@ -28,22 +30,31 @@ public:
     void OnGameOver(EColor winner) override;
 
 private:
+    QWidget* createStartMenu();
+    QWidget* createGamePage();
+    QWidget* createInfoPanel();
+
+    void startGame();
+    void rollDice();
+    void showPlayers();
+    void updateRollDiceButton();
+
+    static QString colorToString(EColor color);
+
     Ui::NuTeSuparaFrateUIClass ui;
 
     QStackedWidget* m_pages = nullptr;
-    QLabel* m_gameInfoLabel = nullptr;
-    QLabel* m_diceLabel = nullptr;
-    QLabel* m_statusLabel = nullptr;
-
+    QWidget* m_gamePage = nullptr;
     BoardWidget* m_boardWidget = nullptr;
 
+    QLabel* m_playerCountLabel = nullptr;
+    std::vector<QLabel*> m_playerLabels;
+    QLabel* m_currentPlayerLabel = nullptr;
+    QLabel* m_diceLabel = nullptr;
+    QLabel* m_statusLabel = nullptr;
+    QPushButton* m_rollDiceButton = nullptr;
+
     std::unique_ptr<IGame> m_game;
-    bool m_listenerRegistered = false;
 
-    int m_selectedPlayerCount = 2;
-
-    void createStartMenu();
-    void startGame();
-
-    QString colorToString(EColor color) const;
+    int m_selectedPlayerCount = IGame::kMinPlayerCount;
 };

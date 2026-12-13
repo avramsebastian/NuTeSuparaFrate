@@ -1,6 +1,6 @@
 ﻿#pragma once
 
-#include "Board.h"
+#include "IBoard.h"
 #include "IDice.h"
 #include "IGame.h"
 
@@ -13,7 +13,7 @@
 class Game : public IGame
 {
 public:
-    explicit Game(std::shared_ptr<IDice> dice);
+    Game(std::shared_ptr<IDice> dice, std::unique_ptr<IBoard> board);
 
     void Start(int playerCount) override;
     int RollDice() override;
@@ -41,10 +41,12 @@ private:
 
     bool IsRegistered(const IGameListener* listener) const;
     void NotifyListeners(const std::function<void(IGameListener&)>& notify) const;
+    void NotifyDiceRolled(EColor player, int diceValue, bool canMove) const;
+    void NotifyPieceMoved(EColor player, PieceId movedPieceId, std::optional<PieceId> capturedPieceId) const;
     void NotifyEndOfTurn(EColor playerWhoPlayed) const;
 
     std::shared_ptr<IDice> m_dice;
-    Board m_board;
+    std::unique_ptr<IBoard> m_board;
     std::vector<EColor> m_players;
     std::size_t m_currentPlayerIndex = 0;
     EGameState m_state = EGameState::NotStarted;

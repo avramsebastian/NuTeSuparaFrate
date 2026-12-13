@@ -25,7 +25,7 @@ public:
     {
         if (m_values.empty())
         {
-            throw std::logic_error("MockDice: nu mai sunt valori in coada");
+            throw std::logic_error("MockDice: no more values in the queue");
         }
         int value = m_values.front();
         m_values.pop();

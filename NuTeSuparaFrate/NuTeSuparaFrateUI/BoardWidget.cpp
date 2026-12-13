@@ -6,27 +6,68 @@
 #include <QPen>
 #include <QBrush>
 #include <QRectF>
-#include <QPoint>
 #include <QPolygonF>
 #include <QLineF>
-#include <QFont>
 
 #include "IGame.h"
 #include "IPiece.h"
 #include "PieceId.h"
-#include "EColor.h"
 #include "EPieceState.h"
 
+#include <algorithm>
+
+using namespace BoardConstants;
 
 namespace
 {
-    const QColor red(220, 40, 40);
-    const QColor green(40, 170, 70);
-    const QColor blue(40, 100, 220);
-    const QColor yellow(245, 210, 40);
+    constexpr int kGridCellCount = 13;
+    constexpr int kBaseCellCount = 5;
+    constexpr int kBaseInnerCellCount = 4;
+    constexpr qreal kPieceRadiusFactor = 0.28;
+    constexpr qreal kClickRadiusFactor = 1.8;
 
-    constexpr int BOARD_SIZE = 13;
-    constexpr int TRACK_LENGTH = 40;
+    const std::array<QColor, kColorCount> kPieceColors = {
+        QColor(220, 40, 40),
+        QColor(40, 100, 220),
+        QColor(40, 170, 70),
+        QColor(245, 210, 40)
+    };
+
+    const std::array<QPoint, kColorCount> kBaseCorners = {
+        QPoint(0, 0),
+        QPoint(8, 0),
+        QPoint(8, 8),
+        QPoint(0, 8)
+    };
+
+    const std::array<QPoint, kColorCount> kStartCells = {
+        QPoint(1, 5),
+        QPoint(7, 1),
+        QPoint(11, 7),
+        QPoint(5, 11)
+    };
+
+    struct CenterTriangle
+    {
+        EColor color;
+        QPointF firstCorner;
+        QPointF secondCorner;
+    };
+
+    const std::array<CenterTriangle, kColorCount> kCenterTriangles = { {
+        { EColor::Blue, QPointF(5, 5), QPointF(8, 5) },
+        { EColor::Green, QPointF(8, 5), QPointF(8, 8) },
+        { EColor::Yellow, QPointF(8, 8), QPointF(5, 8) },
+        { EColor::Red, QPointF(5, 8), QPointF(5, 5) }
+    } };
+
+    const QPointF kInvalidPosition(-1, -1);
+
+    bool IsValidColor(EColor color)
+    {
+        const int colorIndex = static_cast<int>(color);
+        return colorIndex >= 0 && colorIndex < kColorCount;
+    }
 }
 
 BoardWidget::BoardWidget(QWidget* parent)
@@ -38,11 +79,9 @@ BoardWidget::BoardWidget(QWidget* parent)
     initializeTrackPositions();
 }
 
-
 void BoardWidget::initializeTrackPositions()
 {
-
-    const std::array<QPoint, TRACK_LENGTH> gridPositions = { {
+    const std::array<QPoint, kTrackLength> gridPositions = { {
             { 5, 1 },
             { 5, 2 },
             { 5, 3 },
@@ -85,38 +124,52 @@ void BoardWidget::initializeTrackPositions()
             { 5, 0 }
         } };
 
-    for (int i = 0; i < TRACK_LENGTH; ++i)
+    for (int square = 0; square < kTrackLength; ++square)
     {
-        const int row = gridPositions[i].x();
-        const int col = gridPositions[i].y();
+        const int row = gridPositions[square].x();
+        const int col = gridPositions[square].y();
 
-        m_trackPositions[i] = QPointF(
-            (col + 0.5) / BOARD_SIZE,
-            (row + 0.5) / BOARD_SIZE
+        m_trackPositions[square] = QPointF(
+            (col + 0.5) / kGridCellCount,
+            (row + 0.5) / kGridCellCount
         );
     }
 }
 
+qreal BoardWidget::boardSide() const
+{
+    return qMin(width(), height());
+}
 
+QPointF BoardWidget::boardOrigin() const
+{
+    const qreal side = boardSide();
+    return QPointF((width() - side) / 2.0, (height() - side) / 2.0);
+}
 
+qreal BoardWidget::cellSize() const
+{
+    return boardSide() / kGridCellCount;
+}
+
+qreal BoardWidget::pieceRadius() const
+{
+    return cellSize() * kPieceRadiusFactor;
+}
 
 QPointF BoardWidget::trackPosition(int square) const
 {
-    if (square < 0 || square >= TRACK_LENGTH)
-        return QPointF(-1, -1);
+    if (square < 0 || square >= kTrackLength)
+    {
+        return kInvalidPosition;
+    }
 
-    const qreal size = qMin(width(), height());
-
-    const qreal offsetX = (width() - size) / 2.0;
-    const qreal offsetY = (height() - size) / 2.0;
-
-    return QPointF(
-        offsetX + m_trackPositions[square].x() * size,
-        offsetY + m_trackPositions[square].y() * size
+    const qreal side = boardSide();
+    return boardOrigin() + QPointF(
+        m_trackPositions[square].x() * side,
+        m_trackPositions[square].y() * side
     );
 }
-
-
 
 void BoardWidget::paintEvent(QPaintEvent* event)
 {
@@ -127,75 +180,52 @@ void BoardWidget::paintEvent(QPaintEvent* event)
 
     drawBoard(painter);
     drawDice(painter);
-    drawPawns(painter);
+    drawPieces(painter);
 }
-
-
 
 void BoardWidget::drawBoard(QPainter& painter)
 {
     painter.save();
 
-    const qreal size = qMin(width(), height());
-    const qreal cell = size / BOARD_SIZE;
+    const qreal side = boardSide();
+    const qreal cell = cellSize();
 
-    const qreal offsetX = (width() - size) / 2.0;
-    const qreal offsetY = (height() - size) / 2.0;
-
-    painter.translate(offsetX, offsetY);
+    painter.translate(boardOrigin());
 
     painter.fillRect(
-        QRectF(0, 0, size, size),
+        QRectF(0, 0, side, side),
         QColor(245, 245, 245)
     );
 
+    for (int colorIndex = 0; colorIndex < kColorCount; ++colorIndex)
+    {
+        const QPoint corner = kBaseCorners[colorIndex];
 
-    auto drawBase = [&](int col, int row, const QColor& color)
-        {
-            QRectF base(
-                col * cell,
-                row * cell,
-                cell * 5,
-                cell * 5
-            );
+        painter.setBrush(kPieceColors[colorIndex]);
+        painter.setPen(QPen(Qt::black, 1.5));
+        painter.drawRect(QRectF(
+            corner.x() * cell,
+            corner.y() * cell,
+            cell * kBaseCellCount,
+            cell * kBaseCellCount
+        ));
 
-            painter.setBrush(color);
-            painter.setPen(QPen(Qt::black, 1.5));
-            painter.drawRect(base);
-
-            QRectF inner(
-                (col + 1) * cell,
-                (row + 1) * cell,
-                cell * 4,
-                cell * 4
-            );
-
-            painter.setBrush(Qt::white);
-            painter.setPen(QPen(Qt::black, 1.5));
-            painter.drawRoundedRect(inner, 5, 5);
-        };
-
-    drawBase(0, 0, red);
-    drawBase(8, 0, blue);
-    drawBase(8, 8, green);
-    drawBase(0, 8, yellow);
-
-
+        painter.setBrush(Qt::white);
+        painter.setPen(QPen(Qt::black, 1.5));
+        painter.drawRoundedRect(QRectF(
+            (corner.x() + 1) * cell,
+            (corner.y() + 1) * cell,
+            cell * kBaseInnerCellCount,
+            cell * kBaseInnerCellCount
+        ), 5, 5);
+    }
 
     auto drawCell = [&](int row, int col, const QColor& color)
         {
-            QRectF square(
-                col * cell,
-                row * cell,
-                cell,
-                cell
-            );
-
             painter.setBrush(color);
             painter.setPen(QPen(Qt::black, 1));
-            painter.drawRect(square);
+            painter.drawRect(QRectF(col * cell, row * cell, cell, cell));
         };
-
 
     for (int row = 0; row <= 4; ++row)
     {
@@ -226,118 +256,74 @@ void BoardWidget::drawBoard(QPainter& painter)
     drawCell(6, 12, Qt::white);
     drawCell(12, 6, Qt::white);
 
+    for (int colorIndex = 0; colorIndex < kColorCount; ++colorIndex)
+    {
+        const QPoint startCell = kStartCells[colorIndex];
+        drawCell(startCell.y(), startCell.x(), kPieceColors[colorIndex]);
+    }
 
-
-    drawCell(5, 1, red);
-    drawCell(1, 7, blue);
-    drawCell(7, 11, green);
-    drawCell(11, 5, yellow);
-
-    for (int col = 1; col <= 4; ++col)
-        drawCell(6, col, red);
-
-    for (int row = 1; row <= 4; ++row)
-        drawCell(row, 6, blue);
-
-    for (int col = 8; col <= 11; ++col)
-        drawCell(6, col, green);
-
-    for (int row = 8; row <= 11; ++row)
-        drawCell(row, 6, yellow);
-
-
-
-    QPolygonF triangle;
+    for (int colorIndex = 0; colorIndex < kColorCount; ++colorIndex)
+    {
+        for (int homeSquare = 0; homeSquare < kHomeLength; ++homeSquare)
+        {
+            const QPoint homeCell = homeGridCell(static_cast<EColor>(colorIndex), homeSquare);
+            drawCell(homeCell.y(), homeCell.x(), kPieceColors[colorIndex]);
+        }
+    }
 
     painter.setPen(QPen(Qt::black, 1));
+    const QPointF center(6.5 * cell, 6.5 * cell);
+    for (const CenterTriangle& triangle : kCenterTriangles)
+    {
+        QPolygonF polygon;
+        polygon << triangle.firstCorner * cell << triangle.secondCorner * cell << center;
 
-    triangle << QPointF(5 * cell, 5 * cell)
-        << QPointF(8 * cell, 5 * cell)
-        << QPointF(6.5 * cell, 6.5 * cell);
-
-    painter.setBrush(blue);
-    painter.drawPolygon(triangle);
-
-
-    triangle.clear();
-
-    triangle << QPointF(8 * cell, 5 * cell)
-        << QPointF(8 * cell, 8 * cell)
-        << QPointF(6.5 * cell, 6.5 * cell);
-
-    painter.setBrush(green);
-    painter.drawPolygon(triangle);
-
-    triangle.clear();
-
-    triangle << QPointF(8 * cell, 8 * cell)
-        << QPointF(5 * cell, 8 * cell)
-        << QPointF(6.5 * cell, 6.5 * cell);
-
-    painter.setBrush(yellow);
-    painter.drawPolygon(triangle);
-
-    triangle.clear();
-
-    triangle << QPointF(5 * cell, 8 * cell)
-        << QPointF(5 * cell, 5 * cell)
-        << QPointF(6.5 * cell, 6.5 * cell);
-
-    painter.setBrush(red);
-    painter.drawPolygon(triangle);
+        painter.setBrush(pieceColor(triangle.color));
+        painter.drawPolygon(polygon);
+    }
 
     painter.restore();
 }
 
-
-
 void BoardWidget::setGame(IGame* game)
 {
     m_game = game;
+    m_selectedPiece = -1;
     update();
 }
 
-
-
-QColor BoardWidget::getPawnColor(int colorIndex) const
+QColor BoardWidget::pieceColor(EColor color)
 {
-    switch (colorIndex)
+    if (!IsValidColor(color))
     {
-    case 0:
-        return QColor(220, 40, 40);
-
-    case 1:
-        return QColor(40, 100, 220);
-
-    case 2:
-        return QColor(40, 170, 70);
-
-    case 3:
-        return QColor(245, 210, 40);
-
-    default:
         return Qt::black;
     }
+    return kPieceColors[static_cast<int>(color)];
 }
 
-
-
-void BoardWidget::drawPawn(
-    QPainter& painter,
-    const QPointF& position,
-    const QColor& color,
-    int pawnId,
-    qreal radius,
-    bool movable)
+int BoardWidget::toPieceId(EColor color, int pieceIndex)
 {
+    return static_cast<int>(color) * kPiecesPerPlayer + pieceIndex;
+}
+
+void BoardWidget::drawPiece(QPainter& painter, const QPointF& position, const QColor& color, int pieceId, bool isMovable)
+{
+    const qreal radius = pieceRadius();
+
     painter.save();
 
-    if (movable)
+    if (isMovable)
+    {
         painter.setPen(QPen(QColor(46, 204, 113), 4));
-    else if (m_selectedPawn == pawnId)
+    }
+    else if (m_selectedPiece == pieceId)
+    {
         painter.setPen(QPen(Qt::black, 4));
+    }
     else
+    {
         painter.setPen(QPen(Qt::black, 1.5));
+    }
 
     painter.setBrush(color);
     painter.drawEllipse(position, radius, radius);
@@ -357,233 +343,154 @@ void BoardWidget::drawPawn(
     painter.restore();
 }
 
-
-QPointF BoardWidget::basePawnPosition(
-    int colorIndex,
-    int pawnIndex) const
+QPointF BoardWidget::basePiecePosition(EColor color, int pieceIndex) const
 {
-    const qreal size = qMin(width(), height());
-    const qreal cell = size / BOARD_SIZE;
-
-    const qreal offsetX = (width() - size) / 2.0;
-    const qreal offsetY = (height() - size) / 2.0;
-
-
-    const int rows[] = { 0, 0, 8, 8 };
-    const int cols[] = { 0, 8, 8, 0 };
-
-    if (colorIndex < 0 || colorIndex >= 4 ||
-        pawnIndex < 0 || pawnIndex >= 4)
+    if (!IsValidColor(color) || pieceIndex < 0 || pieceIndex >= kPiecesPerPlayer)
     {
-        return QPointF(-1, -1);
+        return kInvalidPosition;
     }
 
-    QRectF inner(
-        offsetX + (cols[colorIndex] + 1) * cell,
-        offsetY + (rows[colorIndex] + 1) * cell,
-        cell * 4,
-        cell * 4
+    const qreal cell = cellSize();
+    const QPointF origin = boardOrigin();
+    const QPoint corner = kBaseCorners[static_cast<int>(color)];
+
+    const QRectF inner(
+        origin.x() + (corner.x() + 1) * cell,
+        origin.y() + (corner.y() + 1) * cell,
+        cell * kBaseInnerCellCount,
+        cell * kBaseInnerCellCount
     );
 
-    const QPointF positions[] = {
-        {
-            inner.left() + inner.width() * 0.28,
-            inner.top() + inner.height() * 0.28
-        },
-        {
-            inner.left() + inner.width() * 0.72,
-            inner.top() + inner.height() * 0.28
-        },
-        {
-            inner.left() + inner.width() * 0.28,
-            inner.top() + inner.height() * 0.72
-        },
-        {
-            inner.left() + inner.width() * 0.72,
-            inner.top() + inner.height() * 0.72
-        }
-    };
-
-    return positions[pawnIndex];
-}
-
-
-QPointF BoardWidget::homePawnPosition(
-    int colorIndex,
-    int homeSquare) const
-{
-    const qreal size = qMin(width(), height());
-    const qreal cell = size / BOARD_SIZE;
-
-    const qreal offsetX = (width() - size) / 2.0;
-    const qreal offsetY = (height() - size) / 2.0;
-
-    if (homeSquare < 0 || homeSquare > 3)
-        return QPointF(-1, -1);
-
-    int row = 0;
-    int col = 0;
-
-    switch (colorIndex)
-    {
-    case 0:
-        row = 6;
-        col = 1 + homeSquare;
-        break;
-
-    case 1:
-        row = 1 + homeSquare;
-        col = 6;
-        break;
-
-    case 2:
-        row = 6;
-        col = 8 + homeSquare;
-        break;
-
-    case 3:
-        row = 8 + homeSquare;
-        col = 6;
-        break;
-
-    default:
-        return QPointF(-1, -1);
-    }
+    const qreal horizontalFactor = pieceIndex % 2 == 0 ? 0.28 : 0.72;
+    const qreal verticalFactor = pieceIndex < 2 ? 0.28 : 0.72;
 
     return QPointF(
-        offsetX + (col + 0.5) * cell,
-        offsetY + (row + 0.5) * cell
+        inner.left() + inner.width() * horizontalFactor,
+        inner.top() + inner.height() * verticalFactor
     );
 }
 
+QPoint BoardWidget::homeGridCell(EColor color, int homeSquare)
+{
+    switch (color)
+    {
+    case EColor::Red:
+        return QPoint(1 + homeSquare, 6);
+    case EColor::Blue:
+        return QPoint(6, 1 + homeSquare);
+    case EColor::Green:
+        return QPoint(8 + homeSquare, 6);
+    case EColor::Yellow:
+        return QPoint(6, 8 + homeSquare);
+    }
+    return QPoint(-1, -1);
+}
 
+QPointF BoardWidget::homePiecePosition(EColor color, int homeSquare) const
+{
+    if (!IsValidColor(color) || homeSquare < 0 || homeSquare >= kHomeLength)
+    {
+        return kInvalidPosition;
+    }
 
+    const qreal cell = cellSize();
+    const QPoint homeCell = homeGridCell(color, homeSquare);
 
-void BoardWidget::drawPawns(QPainter& painter)
+    return boardOrigin() + QPointF(
+        (homeCell.x() + 0.5) * cell,
+        (homeCell.y() + 0.5) * cell
+    );
+}
+
+QPointF BoardWidget::piecePosition(const IPiece& piece) const
+{
+    switch (piece.GetState())
+    {
+    case EPieceState::InBase:
+        return basePiecePosition(piece.GetColor(), piece.GetIndex());
+
+    case EPieceState::OnTrack:
+        return trackPosition(piece.GetTrackSquare());
+
+    case EPieceState::InHome:
+        return homePiecePosition(piece.GetColor(), piece.GetHomeSquare());
+    }
+
+    return kInvalidPosition;
+}
+
+void BoardWidget::drawPieces(QPainter& painter)
 {
     if (!m_game)
+    {
         return;
-
-    const qreal size = qMin(width(), height());
-    const qreal cell = size / BOARD_SIZE;
-    const qreal radius = cell * 0.28;
+    }
 
     const EColor currentPlayer = m_game->GetCurrentPlayer();
+    const std::vector<int> movablePieces = m_game->GetMovablePieces();
 
-    const auto movablePieces = m_game->GetMovablePieces();
-
-    for (int colorIndex = 0; colorIndex < 4; ++colorIndex)
+    for (int colorIndex = 0; colorIndex < kColorCount; ++colorIndex)
     {
-        const QColor color = getPawnColor(colorIndex);
-        const EColor pawnColor = static_cast<EColor>(colorIndex);
+        const EColor color = static_cast<EColor>(colorIndex);
 
-        for (int pawnIndex = 0; pawnIndex < 4; ++pawnIndex)
+        for (int pieceIndex = 0; pieceIndex < kPiecesPerPlayer; ++pieceIndex)
         {
-            const PieceId id{ pawnColor, pawnIndex };
-
-            const IPiece& piece = m_game->GetPiece(id);
-
-            const int pawnId = colorIndex * 4 + pawnIndex;
-
-            const QPointF position = getPiecePosition(
-                piece,
-                colorIndex,
-                pawnIndex
-            );
+            const IPiece& piece = m_game->GetPiece({ color, pieceIndex });
+            const QPointF position = piecePosition(piece);
 
             if (position.x() < 0 || position.y() < 0)
-                continue;
-
-            bool movable = false;
-
-            if (pawnColor == currentPlayer)
             {
-                for (int index : movablePieces)
-                {
-                    if (index == pawnIndex)
-                    {
-                        movable = true;
-                        break;
-                    }
-                }
+                continue;
             }
 
-            drawPawn(
-                painter,
-                position,
-                color,
-                pawnId,
-                radius,
-                movable
-            );
+            const bool isMovable = color == currentPlayer
+                && std::find(movablePieces.begin(), movablePieces.end(), pieceIndex) != movablePieces.end();
+
+            drawPiece(painter, position, pieceColor(color), toPieceId(color, pieceIndex), isMovable);
         }
     }
 }
-
-
-
 
 void BoardWidget::mousePressEvent(QMouseEvent* event)
 {
     if (!m_game)
-        return;
-
-    const QPointF click = event->position();
-
-    const EColor currentPlayer = m_game->GetCurrentPlayer();
-    const int colorIndex = static_cast<int>(currentPlayer);
-
-    const auto movablePieces = m_game->GetMovablePieces();
-
-    if (movablePieces.empty())
     {
-        emit moveMessage(
-            "Nu exista pioni disponibili. Arunca zarul."
-        );
         return;
     }
 
-    const qreal size = qMin(width(), height());
-    const qreal cell = size / BOARD_SIZE;
-    const qreal radius = cell * 0.28;
-
-    m_selectedPawn = -1;
-
-    for (int pawnIndex : movablePieces)
+    const std::vector<int> movablePieces = m_game->GetMovablePieces();
+    if (movablePieces.empty())
     {
-        if (pawnIndex < 0 || pawnIndex >= 4)
-            continue;
+        emit moveMessage("No piece can move. Roll the dice.");
+        return;
+    }
 
-        const PieceId id{
-            currentPlayer,
-            pawnIndex
-        };
+    const QPointF click = event->position();
+    const EColor currentPlayer = m_game->GetCurrentPlayer();
+    const qreal clickRadius = pieceRadius() * kClickRadiusFactor;
 
-        const IPiece& piece = m_game->GetPiece(id);
+    m_selectedPiece = -1;
 
-        const QPointF position = getPiecePosition(
-            piece,
-            colorIndex,
-            pawnIndex
-        );
+    for (int pieceIndex : movablePieces)
+    {
+        const IPiece& piece = m_game->GetPiece({ currentPlayer, pieceIndex });
+        const QPointF position = piecePosition(piece);
 
         if (position.x() < 0 || position.y() < 0)
-            continue;
-
-        const qreal distance = QLineF(click, position).length();
-
-        if (distance <= radius * 1.8)
         {
-            m_selectedPawn = colorIndex * 4 + pawnIndex;
+            continue;
+        }
 
-            const EMoveResult result =
-                m_game->MovePiece(pawnIndex);
+        if (QLineF(click, position).length() <= clickRadius)
+        {
+            m_selectedPiece = toPieceId(currentPlayer, pieceIndex);
 
+            const EMoveResult result = m_game->MovePiece(pieceIndex);
             emit moveMessage(moveResultToString(result));
 
             if (!IsSuccessfulMove(result))
             {
-                m_selectedPawn = -1;
+                m_selectedPiece = -1;
             }
 
             update();
@@ -591,41 +498,33 @@ void BoardWidget::mousePressEvent(QMouseEvent* event)
         }
     }
 
-    emit moveMessage(
-        "Selecteaza un pion evidentiat cu verde."
-    );
-
+    emit moveMessage("Select a piece highlighted in green.");
     update();
 }
 
 void BoardWidget::setDiceValue(int value)
 {
-    if (value < 1 || value > 6)
+    if (!IsValidDiceValue(value))
+    {
         return;
+    }
 
     m_diceValue = value;
     update();
 }
 
-
 void BoardWidget::drawDice(QPainter& painter)
 {
-    if (m_diceValue < 1 || m_diceValue > 6)
+    if (!IsValidDiceValue(m_diceValue))
+    {
         return;
+    }
 
-    const qreal size = qMin(width(), height());
-    const qreal offsetX = (width() - size) / 2.0;
-    const qreal offsetY = (height() - size) / 2.0;
-    const qreal cell = size / 15.0;
+    const qreal side = boardSide();
+    const qreal diceSize = side / 15.0 * 1.8;
+    const QPointF center = boardOrigin() + QPointF(side / 2.0, side / 2.0);
 
-    const qreal diceSize = cell * 1.8;
-
-    const QPointF center(
-        offsetX + size / 2.0,
-        offsetY + size / 2.0
-    );
-
-    QRectF diceRect(
+    const QRectF diceRect(
         center.x() - diceSize / 2.0,
         center.y() - diceSize / 2.0,
         diceSize,
@@ -640,83 +539,33 @@ void BoardWidget::drawDice(QPainter& painter)
 
     const qreal margin = diceSize * 0.25;
 
-    const QPointF topLeft(
-        diceRect.left() + margin,
-        diceRect.top() + margin
-    );
+    const QPointF topLeft(diceRect.left() + margin, diceRect.top() + margin);
+    const QPointF topRight(diceRect.right() - margin, diceRect.top() + margin);
+    const QPointF middleLeft(diceRect.left() + margin, center.y());
+    const QPointF middleRight(diceRect.right() - margin, center.y());
+    const QPointF bottomLeft(diceRect.left() + margin, diceRect.bottom() - margin);
+    const QPointF bottomRight(diceRect.right() - margin, diceRect.bottom() - margin);
 
-    const QPointF topRight(
-        diceRect.right() - margin,
-        diceRect.top() + margin
-    );
-
-    const QPointF middleLeft(
-        diceRect.left() + margin,
-        center.y()
-    );
-
-    const QPointF middleRight(
-        diceRect.right() - margin,
-        center.y()
-    );
-
-    const QPointF bottomLeft(
-        diceRect.left() + margin,
-        diceRect.bottom() - margin
-    );
-
-    const QPointF bottomRight(
-        diceRect.right() - margin,
-        diceRect.bottom() - margin
-    );
-
-    const QPointF middle(
-        center.x(),
-        center.y()
-    );
-
-    QPointF dots[6];
-    int dotCount = 0;
-
+    std::vector<QPointF> dots;
     switch (m_diceValue)
     {
     case 1:
-        dots[dotCount++] = middle;
+        dots = { center };
         break;
-
     case 2:
-        dots[dotCount++] = topLeft;
-        dots[dotCount++] = bottomRight;
+        dots = { topLeft, bottomRight };
         break;
-
     case 3:
-        dots[dotCount++] = topLeft;
-        dots[dotCount++] = middle;
-        dots[dotCount++] = bottomRight;
+        dots = { topLeft, center, bottomRight };
         break;
-
     case 4:
-        dots[dotCount++] = topLeft;
-        dots[dotCount++] = topRight;
-        dots[dotCount++] = bottomLeft;
-        dots[dotCount++] = bottomRight;
+        dots = { topLeft, topRight, bottomLeft, bottomRight };
         break;
-
     case 5:
-        dots[dotCount++] = topLeft;
-        dots[dotCount++] = topRight;
-        dots[dotCount++] = middle;
-        dots[dotCount++] = bottomLeft;
-        dots[dotCount++] = bottomRight;
+        dots = { topLeft, topRight, center, bottomLeft, bottomRight };
         break;
-
     case 6:
-        dots[dotCount++] = topLeft;
-        dots[dotCount++] = topRight;
-        dots[dotCount++] = middleLeft;
-        dots[dotCount++] = middleRight;
-        dots[dotCount++] = bottomLeft;
-        dots[dotCount++] = bottomRight;
+        dots = { topLeft, topRight, middleLeft, middleRight, bottomLeft, bottomRight };
         break;
     }
 
@@ -724,69 +573,39 @@ void BoardWidget::drawDice(QPainter& painter)
     painter.setBrush(Qt::black);
 
     const qreal dotRadius = diceSize * 0.07;
-
-    for (int i = 0; i < dotCount; ++i)
+    for (const QPointF& dot : dots)
     {
-        painter.drawEllipse(
-            dots[i],
-            dotRadius,
-            dotRadius
-        );
+        painter.drawEllipse(dot, dotRadius, dotRadius);
     }
 
     painter.restore();
 }
 
-
-QPointF BoardWidget::getPiecePosition(
-    const IPiece& piece,
-    int colorIndex,
-    int pawnIndex) const
-{
-    switch (piece.GetState())
-    {
-    case EPieceState::InBase:
-        return basePawnPosition(colorIndex, pawnIndex);
-
-    case EPieceState::OnTrack:
-        return trackPosition(piece.GetTrackSquare());
-
-    case EPieceState::InHome:
-        return homePawnPosition(
-            colorIndex,
-            piece.GetHomeSquare()
-        );
-    }
-
-    return QPointF(-1, -1);
-}
-
-QString BoardWidget::moveResultToString(EMoveResult result) const
+QString BoardWidget::moveResultToString(EMoveResult result)
 {
     switch (result)
     {
     case EMoveResult::Moved:
-        return "Pionul a fost mutat cu succes!";
+        return "The piece was moved.";
 
     case EMoveResult::Captured:
-        return "Mutare reusita! Ai capturat un pion.";
+        return "Nice move! You captured a piece.";
 
     case EMoveResult::InvalidPieceId:
-        return "Mutare respinsa: pion invalid.";
+        return "Move rejected: invalid piece.";
 
     case EMoveResult::InvalidDiceValue:
-        return "Mutare respinsa: valoarea zarului este invalida.";
+        return "Move rejected: the dice value is invalid.";
 
     case EMoveResult::NeedsSixToLeaveBase:
-        return "Mutare respinsa: ai nevoie de 6 pentru a iesi din baza.";
+        return "Move rejected: you need a 6 to leave the base.";
 
     case EMoveResult::BlockedByOwnPiece:
-        return "Mutare respinsa: casuta este blocata de propriul pion.";
+        return "Move rejected: the square is blocked by your own piece.";
 
     case EMoveResult::OvershootsHome:
-        return "Mutare respinsa: trebuie sa obtii valoarea exacta pentru final.";
-
-    default:
-        return "Mutare necunoscuta.";
+        return "Move rejected: you need the exact value to reach the end.";
     }
+
+    return "Unknown move.";
 }
