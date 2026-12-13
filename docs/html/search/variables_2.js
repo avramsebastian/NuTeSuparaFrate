@@ -1,0 +1,19 @@
+var searchData=
+[
+  ['kbaseprogress_0',['kBaseProgress',['../namespace_board_constants.html#a9075aed24fa3e8898e96e2cf962419a0',1,'BoardConstants']]],
+  ['kcolorcount_1',['kColorCount',['../namespace_board_constants.html#a09648979bf57138b768a8c4964c3c458',1,'BoardConstants']]],
+  ['kdicevaluetoleavebase_2',['kDiceValueToLeaveBase',['../namespace_board_constants.html#a3b2cfbaa6b8bbf52313bbde98f3cf52f',1,'BoardConstants']]],
+  ['kfirsthomeprogress_3',['kFirstHomeProgress',['../namespace_board_constants.html#aec06b4dcd15beaa218a0f7a4c8b79220',1,'BoardConstants']]],
+  ['khomelength_4',['kHomeLength',['../namespace_board_constants.html#ad33842f4218b8eb42fb522d04275ac09',1,'BoardConstants']]],
+  ['klasthomeprogress_5',['kLastHomeProgress',['../namespace_board_constants.html#ae99fc794c570345ce66c9f7c599ea117',1,'BoardConstants']]],
+  ['klasttrackprogress_6',['kLastTrackProgress',['../namespace_board_constants.html#a9e41af5647af822b7f5f7ef6e4908cb7',1,'BoardConstants']]],
+  ['kmaxdicevalue_7',['kMaxDiceValue',['../namespace_board_constants.html#a2f3ca3a19d600cb47497ef3249d48139',1,'BoardConstants']]],
+  ['kmaxplayercount_8',['kMaxPlayerCount',['../class_i_game.html#ae14d4dcebc262ef7573d8d1970cab5d0',1,'IGame']]],
+  ['kmindicevalue_9',['kMinDiceValue',['../namespace_board_constants.html#ac677aae39e4f9d26ff9022917eed6c24',1,'BoardConstants']]],
+  ['kminplayercount_10',['kMinPlayerCount',['../class_i_game.html#a8416553a7deb5d954b341f3d2c38ba60',1,'IGame']]],
+  ['knosquare_11',['kNoSquare',['../namespace_board_constants.html#a050ee67ed7393eac85d7bc5cbb0d82d5',1,'BoardConstants']]],
+  ['kpiecesperplayer_12',['kPiecesPerPlayer',['../namespace_board_constants.html#a41db025962471d149ebe4626d7fd8a21',1,'BoardConstants']]],
+  ['ksquaresbetweenstarts_13',['kSquaresBetweenStarts',['../namespace_board_constants.html#a5ddc81253e50bb5180bda03e520792c4',1,'BoardConstants']]],
+  ['kstartprogress_14',['kStartProgress',['../namespace_board_constants.html#aee0919b5b812fc5adf6700e88c30ff7c',1,'BoardConstants']]],
+  ['ktracklength_15',['kTrackLength',['../namespace_board_constants.html#a8827d672a45d4696c908cd0b7e07eec6',1,'BoardConstants']]]
+];
