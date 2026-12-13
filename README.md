@@ -32,3 +32,27 @@
 
 - Adapted to the new `IBoard::MovePiece` signature and the new `Game` constructor.
 - Added `CreatingGameWithoutBoardThrows`.
+
+## Design Pattern: Strategy
+
+The computer opponent uses the **Strategy** pattern: the algorithm that chooses which piece to move is encapsulated in separate classes that are interchangeable at runtime.
+
+- **Strategy interface**: `IMoveStrategy::ChoosePiece(board, player, diceValue, movablePieces)` returns the index of the piece to move.
+- **Concrete strategies**:
+  - `RandomMoveStrategy` (Easy): picks a random movable piece.
+  - `AggressiveMoveStrategy` (Hard): prefers a move that captures an opponent; otherwise it brings a piece out of the base; otherwise it moves the first movable piece.
+- **Context**: `Game` keeps one strategy per computer player and uses it only through `IMoveStrategy`. `PlayComputerTurn()` rolls the dice and moves the piece chosen by the strategy; the usual listener notifications are sent, so the UI updates the same way as for a human move.
+- **Choosing the strategy**: the public API exposes only the `EPlayerType` enum (`Human`, `EasyAI`, `HardAI`). `IGame::SetPlayerType` creates the matching strategy inside the game logic, so the UI never sees the strategy classes. The strategy of a player can be changed at any time.
+- **Open-Closed principle**: a new difficulty level only needs a new class that implements `IMoveStrategy` and a new `EPlayerType` value; `Game` does not change.
+
+New API members in `IGame`: `SetPlayerType`, `GetPlayerType`, `IsComputerTurn` and `PlayComputerTurn`.
+
+### Game modes
+
+- **Player vs Player**: 2 to 4 human players, as before.
+- **Player vs AI**: Red is the human player and Blue is the computer, with an Easy or Hard difficulty. The UI plays the computer turn after a short delay, and the "Roll the dice" button and the board are disabled while the computer plays.
+
+### Tests
+
+- `RandomMoveStrategy` and `AggressiveMoveStrategy` are tested on prepared boards (capture first, then leaving the base, then the first movable piece).
+- `Game` is tested with a GMock `IMoveStrategy`, injected through `Game::SetPlayerStrategy`, to check that the computer player asks its strategy and moves the chosen piece.

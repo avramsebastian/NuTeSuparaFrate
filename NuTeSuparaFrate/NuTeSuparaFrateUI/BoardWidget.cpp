@@ -458,6 +458,12 @@ void BoardWidget::mousePressEvent(QMouseEvent* event)
         return;
     }
 
+    if (m_game->IsComputerTurn())
+    {
+        emit moveMessage("Wait for the computer to play.");
+        return;
+    }
+
     const std::vector<int> movablePieces = m_game->GetMovablePieces();
     if (movablePieces.empty())
     {

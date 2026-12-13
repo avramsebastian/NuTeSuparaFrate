@@ -11,6 +11,7 @@
 class QStackedWidget;
 class QLabel;
 class QPushButton;
+class QVBoxLayout;
 class BoardWidget;
 
 class NuTeSuparaFrateUI : public QMainWindow, public IGameListener
@@ -30,20 +31,31 @@ public:
     void OnGameOver(EColor winner) override;
 
 private:
-    QWidget* createStartMenu();
+    QWidget* createModeMenu();
+    QWidget* createPlayerCountMenu();
+    QWidget* createDifficultyMenu();
+    QVBoxLayout* createMenuLayout(QWidget* menuPage, const QString& subtitle);
+    QPushButton* createBackButton();
     QWidget* createGamePage();
     QWidget* createInfoPanel();
 
-    void startGame();
+    void startGame(int playerCount, EPlayerType opponentType);
     void rollDice();
+    void playComputerTurn();
     void showPlayers();
-    void updateRollDiceButton();
+    void updateTurnControls();
+
+    QString playerName(EColor player) const;
 
     static QString colorToString(EColor color);
+    static QString playerTypeToString(EPlayerType playerType);
 
     Ui::NuTeSuparaFrateUIClass ui;
 
     QStackedWidget* m_pages = nullptr;
+    QWidget* m_modeMenu = nullptr;
+    QWidget* m_playerCountMenu = nullptr;
+    QWidget* m_difficultyMenu = nullptr;
     QWidget* m_gamePage = nullptr;
     BoardWidget* m_boardWidget = nullptr;
 
@@ -57,4 +69,5 @@ private:
     std::unique_ptr<IGame> m_game;
 
     int m_selectedPlayerCount = IGame::kMinPlayerCount;
+    bool m_isComputerTurnScheduled = false;
 };

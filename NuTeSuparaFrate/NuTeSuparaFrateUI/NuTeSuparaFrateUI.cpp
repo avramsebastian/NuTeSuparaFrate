@@ -11,6 +11,7 @@
 #include <QButtonGroup>
 #include <QSizePolicy>
 #include <QMessageBox>
+#include <QTimer>
 
 #include <exception>
 
@@ -18,6 +19,8 @@ namespace
 {
     constexpr int kGameWindowWidth = 1100;
     constexpr int kGameWindowHeight = 850;
+    constexpr int kComputerTurnDelayMs = 1000;
+    constexpr EColor kComputerColor = EColor::Blue;
 
     const QString kDarkBackground = "#20232A";
     const QString kAccentGreen = "#58D68D";
@@ -56,7 +59,7 @@ namespace
             .arg(fontSize);
     }
 
-    const QString kPlayerCountButtonStyle =
+    const QString kChoiceButtonStyle =
         "QPushButton {"
         "background-color: #3A3F4B;"
         "color: white;"
@@ -72,6 +75,14 @@ namespace
         "QPushButton:hover {"
         "background-color: #4B5362;"
         "}";
+
+    QPushButton* createChoiceButton(const QString& text)
+    {
+        auto* button = new QPushButton(text);
+        button->setMinimumSize(150, 100);
+        button->setStyleSheet(kChoiceButtonStyle);
+        return button;
+    }
 }
 
 NuTeSuparaFrateUI::NuTeSuparaFrateUI(QWidget* parent)
@@ -88,11 +99,16 @@ NuTeSuparaFrateUI::NuTeSuparaFrateUI(QWidget* parent)
     mainLayout->setContentsMargins(0, 0, 0, 0);
     mainLayout->addWidget(m_pages);
 
-    QWidget* startMenu = createStartMenu();
+    m_modeMenu = createModeMenu();
+    m_playerCountMenu = createPlayerCountMenu();
+    m_difficultyMenu = createDifficultyMenu();
     m_gamePage = createGamePage();
-    m_pages->addWidget(startMenu);
+
+    m_pages->addWidget(m_modeMenu);
+    m_pages->addWidget(m_playerCountMenu);
+    m_pages->addWidget(m_difficultyMenu);
     m_pages->addWidget(m_gamePage);
-    m_pages->setCurrentWidget(startMenu);
+    m_pages->setCurrentWidget(m_modeMenu);
 }
 
 NuTeSuparaFrateUI::~NuTeSuparaFrateUI()
@@ -103,27 +119,72 @@ NuTeSuparaFrateUI::~NuTeSuparaFrateUI()
     }
 }
 
-QWidget* NuTeSuparaFrateUI::createStartMenu()
+QVBoxLayout* NuTeSuparaFrateUI::createMenuLayout(QWidget* menuPage, const QString& subtitle)
 {
-    auto* menuPage = new QWidget();
     menuPage->setStyleSheet(QString("QWidget { background-color: %1; }").arg(kDarkBackground));
 
     auto* layout = new QVBoxLayout(menuPage);
     layout->setContentsMargins(50, 40, 50, 40);
     layout->setSpacing(25);
 
-    auto* title = new QLabel("NU TE SUPARA, FRATE!");
-    title->setAlignment(Qt::AlignCenter);
-    title->setStyleSheet(textStyle("white", 34, true));
+    auto* titleLabel = new QLabel("NU TE SUPARA, FRATE!");
+    titleLabel->setAlignment(Qt::AlignCenter);
+    titleLabel->setStyleSheet(textStyle("white", 34, true));
+
+    auto* subtitleLabel = new QLabel(subtitle);
+    subtitleLabel->setAlignment(Qt::AlignCenter);
+    subtitleLabel->setStyleSheet(textStyle(kLightGray, 20));
 
     layout->addStretch();
-    layout->addWidget(title);
+    layout->addWidget(titleLabel);
+    layout->addWidget(subtitleLabel);
 
-    auto* subtitle = new QLabel("Choose the number of players");
-    subtitle->setAlignment(Qt::AlignCenter);
-    subtitle->setStyleSheet(textStyle(kLightGray, 20));
+    return layout;
+}
 
-    layout->addWidget(subtitle);
+QPushButton* NuTeSuparaFrateUI::createBackButton()
+{
+    auto* backButton = new QPushButton("BACK");
+    backButton->setMinimumSize(160, 45);
+    backButton->setStyleSheet(actionButtonStyle("#555B68", "#656C7A", "#44495A", 16));
+    connect(backButton, &QPushButton::clicked, this, [this]()
+        {
+            m_pages->setCurrentWidget(m_modeMenu);
+        });
+    return backButton;
+}
+
+QWidget* NuTeSuparaFrateUI::createModeMenu()
+{
+    auto* menuPage = new QWidget();
+    QVBoxLayout* layout = createMenuLayout(menuPage, "Choose the game mode");
+
+    auto* modeLayout = new QHBoxLayout();
+    modeLayout->setSpacing(20);
+
+    QPushButton* playerVsPlayerButton = createChoiceButton("PLAYER VS PLAYER");
+    QPushButton* playerVsComputerButton = createChoiceButton("PLAYER VS AI");
+    modeLayout->addWidget(playerVsPlayerButton);
+    modeLayout->addWidget(playerVsComputerButton);
+    layout->addLayout(modeLayout);
+    layout->addStretch();
+
+    connect(playerVsPlayerButton, &QPushButton::clicked, this, [this]()
+        {
+            m_pages->setCurrentWidget(m_playerCountMenu);
+        });
+    connect(playerVsComputerButton, &QPushButton::clicked, this, [this]()
+        {
+            m_pages->setCurrentWidget(m_difficultyMenu);
+        });
+
+    return menuPage;
+}
+
+QWidget* NuTeSuparaFrateUI::createPlayerCountMenu()
+{
+    auto* menuPage = new QWidget();
+    QVBoxLayout* layout = createMenuLayout(menuPage, "Choose the number of players");
 
     auto* playerCountLayout = new QHBoxLayout();
     playerCountLayout->setSpacing(20);
@@ -133,10 +194,8 @@ QWidget* NuTeSuparaFrateUI::createStartMenu()
 
     for (int playerCount = IGame::kMinPlayerCount; playerCount <= IGame::kMaxPlayerCount; ++playerCount)
     {
-        auto* button = new QPushButton(QString("%1 PLAYERS").arg(playerCount));
+        QPushButton* button = createChoiceButton(QString("%1 PLAYERS").arg(playerCount));
         button->setCheckable(true);
-        button->setMinimumSize(150, 100);
-        button->setStyleSheet(kPlayerCountButtonStyle);
         button->setChecked(playerCount == m_selectedPlayerCount);
 
         playerCountGroup->addButton(button, playerCount);
@@ -153,11 +212,43 @@ QWidget* NuTeSuparaFrateUI::createStartMenu()
     auto* startButton = new QPushButton("START GAME");
     startButton->setMinimumSize(220, 60);
     startButton->setStyleSheet(actionButtonStyle("#27AE60", "#219653", "#196F3D", 20));
+    connect(startButton, &QPushButton::clicked, this, [this]()
+        {
+            startGame(m_selectedPlayerCount, EPlayerType::Human);
+        });
 
     layout->addWidget(startButton, 0, Qt::AlignHCenter);
+    layout->addWidget(createBackButton(), 0, Qt::AlignHCenter);
     layout->addStretch();
 
-    connect(startButton, &QPushButton::clicked, this, &NuTeSuparaFrateUI::startGame);
+    return menuPage;
+}
+
+QWidget* NuTeSuparaFrateUI::createDifficultyMenu()
+{
+    auto* menuPage = new QWidget();
+    QVBoxLayout* layout = createMenuLayout(menuPage, "Choose the difficulty");
+
+    auto* difficultyLayout = new QHBoxLayout();
+    difficultyLayout->setSpacing(20);
+
+    QPushButton* easyButton = createChoiceButton("EASY");
+    QPushButton* hardButton = createChoiceButton("HARD");
+    difficultyLayout->addWidget(easyButton);
+    difficultyLayout->addWidget(hardButton);
+    layout->addLayout(difficultyLayout);
+
+    layout->addWidget(createBackButton(), 0, Qt::AlignHCenter);
+    layout->addStretch();
+
+    connect(easyButton, &QPushButton::clicked, this, [this]()
+        {
+            startGame(IGame::kMinPlayerCount, EPlayerType::EasyAI);
+        });
+    connect(hardButton, &QPushButton::clicked, this, [this]()
+        {
+            startGame(IGame::kMinPlayerCount, EPlayerType::HardAI);
+        });
 
     return menuPage;
 }
@@ -240,7 +331,7 @@ QWidget* NuTeSuparaFrateUI::createInfoPanel()
     return infoPanel;
 }
 
-void NuTeSuparaFrateUI::startGame()
+void NuTeSuparaFrateUI::startGame(int playerCount, EPlayerType opponentType)
 {
     try
     {
@@ -249,8 +340,9 @@ void NuTeSuparaFrateUI::startGame()
             m_game->RemoveListener(this);
         }
         m_game = IGame::Produce();
+        m_game->SetPlayerType(kComputerColor, opponentType);
         m_game->AddListener(this);
-        m_game->Start(m_selectedPlayerCount);
+        m_game->Start(playerCount);
     }
     catch (const std::exception& e)
     {
@@ -262,10 +354,10 @@ void NuTeSuparaFrateUI::startGame()
     m_boardWidget->setGame(m_game.get());
     showPlayers();
 
-    m_currentPlayerLabel->setText("Current player: " + colorToString(m_game->GetCurrentPlayer()));
+    m_currentPlayerLabel->setText("Current player: " + playerName(m_game->GetCurrentPlayer()));
     m_diceLabel->setText("Dice: -");
     m_statusLabel->setText("The game has started!");
-    updateRollDiceButton();
+    updateTurnControls();
 
     m_pages->setCurrentWidget(m_gamePage);
     resize(kGameWindowWidth, kGameWindowHeight);
@@ -288,6 +380,24 @@ void NuTeSuparaFrateUI::rollDice()
     }
 }
 
+void NuTeSuparaFrateUI::playComputerTurn()
+{
+    m_isComputerTurnScheduled = false;
+    if (!m_game || !m_game->IsComputerTurn())
+    {
+        return;
+    }
+
+    try
+    {
+        m_game->PlayComputerTurn();
+    }
+    catch (const std::exception& e)
+    {
+        QMessageBox::warning(this, "Computer turn", QString::fromUtf8(e.what()));
+    }
+}
+
 void NuTeSuparaFrateUI::showPlayers()
 {
     const std::vector<EColor> players = m_game->GetPlayers();
@@ -299,14 +409,31 @@ void NuTeSuparaFrateUI::showPlayers()
         m_playerLabels[labelIndex]->setVisible(isPlaying);
         if (isPlaying)
         {
-            m_playerLabels[labelIndex]->setText(colorToString(players[labelIndex]));
+            m_playerLabels[labelIndex]->setText(playerName(players[labelIndex]));
         }
     }
 }
 
-void NuTeSuparaFrateUI::updateRollDiceButton()
+void NuTeSuparaFrateUI::updateTurnControls()
 {
-    m_rollDiceButton->setEnabled(m_game && m_game->GetState() == EGameState::WaitingForRoll);
+    const bool isComputerTurn = m_game && m_game->IsComputerTurn();
+    m_rollDiceButton->setEnabled(m_game && m_game->GetState() == EGameState::WaitingForRoll && !isComputerTurn);
+
+    if (isComputerTurn && !m_isComputerTurnScheduled)
+    {
+        m_isComputerTurnScheduled = true;
+        QTimer::singleShot(kComputerTurnDelayMs, this, &NuTeSuparaFrateUI::playComputerTurn);
+    }
+}
+
+QString NuTeSuparaFrateUI::playerName(EColor player) const
+{
+    const EPlayerType playerType = m_game ? m_game->GetPlayerType(player) : EPlayerType::Human;
+    if (playerType == EPlayerType::Human)
+    {
+        return colorToString(player);
+    }
+    return QString("%1 (%2)").arg(colorToString(player), playerTypeToString(playerType));
 }
 
 QString NuTeSuparaFrateUI::colorToString(EColor color)
@@ -329,6 +456,23 @@ QString NuTeSuparaFrateUI::colorToString(EColor color)
     return "Unknown";
 }
 
+QString NuTeSuparaFrateUI::playerTypeToString(EPlayerType playerType)
+{
+    switch (playerType)
+    {
+    case EPlayerType::Human:
+        return "Human";
+
+    case EPlayerType::EasyAI:
+        return "Easy AI";
+
+    case EPlayerType::HardAI:
+        return "Hard AI";
+    }
+
+    return "Unknown";
+}
+
 int NuTeSuparaFrateUI::selectedPlayerCount() const
 {
     return m_selectedPlayerCount;
@@ -338,18 +482,17 @@ void NuTeSuparaFrateUI::OnDiceRolled(EColor player, int diceValue)
 {
     m_diceLabel->setText(QString("Dice: %1 (%2)").arg(diceValue).arg(colorToString(player)));
     m_boardWidget->setDiceValue(diceValue);
-    m_statusLabel->setText(colorToString(player) + " rolled the dice.");
-    updateRollDiceButton();
+    m_statusLabel->setText(playerName(player) + " rolled the dice.");
+    updateTurnControls();
 }
 
 void NuTeSuparaFrateUI::OnPieceMoved(PieceId id, int newProgress)
 {
-    Q_UNUSED(id);
     Q_UNUSED(newProgress);
 
     m_boardWidget->update();
-    m_statusLabel->setText("The piece was moved.");
-    updateRollDiceButton();
+    m_statusLabel->setText(playerName(id.color) + " moved a piece.");
+    updateTurnControls();
 }
 
 void NuTeSuparaFrateUI::OnPieceCaptured(PieceId capturedId)
@@ -362,22 +505,25 @@ void NuTeSuparaFrateUI::OnPieceCaptured(PieceId capturedId)
 
 void NuTeSuparaFrateUI::OnTurnChanged(EColor newPlayer)
 {
-    const QString playerName = colorToString(newPlayer);
+    const QString name = playerName(newPlayer);
+    const bool isComputer = m_game && m_game->GetPlayerType(newPlayer) != EPlayerType::Human;
 
-    m_currentPlayerLabel->setText("CURRENT TURN:\n" + playerName);
-    m_statusLabel->setText("It is " + playerName + "'s turn. Roll the dice!");
+    m_currentPlayerLabel->setText("CURRENT TURN:\n" + name);
+    m_statusLabel->setText(isComputer
+        ? "It is " + name + "'s turn. The computer is playing..."
+        : "It is " + name + "'s turn. Roll the dice!");
     m_statusLabel->setStyleSheet(textStyle(kAccentGreen, 17, true, 10));
-    updateRollDiceButton();
+    updateTurnControls();
 }
 
 void NuTeSuparaFrateUI::OnGameOver(EColor winner)
 {
-    const QString winnerName = colorToString(winner);
+    const QString winnerName = playerName(winner);
 
     m_currentPlayerLabel->setText("GAME OVER!");
     m_statusLabel->setText("WINNER:\n" + winnerName + "!");
     m_statusLabel->setStyleSheet(textStyle(kWinnerGreen, 22, true, 15));
-    updateRollDiceButton();
+    updateTurnControls();
 
     QMessageBox::information(this, "Game over!", "Congratulations!\n\nThe winner is: " + winnerName + "!");
 }

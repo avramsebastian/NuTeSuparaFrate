@@ -4,6 +4,7 @@
 #include "EColor.h"
 #include "EGameState.h"
 #include "EMoveResult.h"
+#include "EPlayerType.h"
 #include "IGameListener.h"
 #include "IPiece.h"
 #include "PieceId.h"
@@ -43,4 +44,12 @@ public:
     virtual void AddListener(IGameListener* listener) = 0;
 
     virtual void RemoveListener(IGameListener* listener) = 0;
+
+    virtual void SetPlayerType(EColor player, EPlayerType playerType) = 0;
+
+    virtual EPlayerType GetPlayerType(EColor player) const = 0;
+
+    virtual bool IsComputerTurn() const = 0;
+
+    virtual void PlayComputerTurn() = 0;
 };

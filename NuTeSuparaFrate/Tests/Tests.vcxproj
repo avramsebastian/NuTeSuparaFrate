@@ -111,6 +111,7 @@
     <ClCompile Include="GMockGameTests.cpp" />
     <ClCompile Include="MockDiceTests.cpp" />
     <ClCompile Include="MockListenerTests.cpp" />
+    <ClCompile Include="MoveStrategyTests.cpp" />
     <ClCompile Include="PieceTests.cpp" />
     <ClCompile Include="pch.cpp" />
   </ItemGroup>
