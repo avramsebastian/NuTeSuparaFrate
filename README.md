@@ -56,3 +56,23 @@ New API members in `IGame`: `SetPlayerType`, `GetPlayerType`, `IsComputerTurn` a
 
 - `RandomMoveStrategy` and `AggressiveMoveStrategy` are tested on prepared boards (capture first, then leaving the base, then the first movable piece).
 - `Game` is tested with a GMock `IMoveStrategy`, injected through `Game::SetPlayerStrategy`, to check that the computer player asks its strategy and moves the chosen piece.
+
+## Documentation
+
+The code is documented with [Doxygen](https://www.doxygen.nl) comments in the header files of the game logic and of the UI. The configuration is in `Doxyfile` and the main page of the documentation is `docs/mainpage.md`.
+
+To generate the documentation:
+
+1. Install Doxygen (for example with `winget install DimitriVanHeesch.Doxygen`). Graphviz is not needed, since the documentation has no diagrams.
+2. Open PowerShell in the root folder of the repository and run:
+
+   ```powershell
+   & "C:\Program Files\doxygen\bin\doxygen.exe" Doxyfile
+   ```
+
+   If Doxygen is in `PATH`, `doxygen Doxyfile` is enough.
+3. Open `docs/html/index.html` in a browser:
+
+   ```powershell
+   start docs\html\index.html
+   ```
