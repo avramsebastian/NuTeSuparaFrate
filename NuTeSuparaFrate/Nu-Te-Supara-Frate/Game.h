@@ -3,7 +3,9 @@
 #include "IBoard.h"
 #include "IDice.h"
 #include "IGame.h"
+#include "IMoveStrategy.h"
 
+#include <array>
 #include <cstddef>
 #include <functional>
 #include <memory>
@@ -29,8 +31,17 @@ public:
     void AddListener(IGameListener* listener) override;
     void RemoveListener(IGameListener* listener) override;
 
+    void SetPlayerType(EColor player, EPlayerType playerType) override;
+    EPlayerType GetPlayerType(EColor player) const override;
+    bool IsComputerTurn() const override;
+    void PlayComputerTurn() override;
+
+    void SetPlayerStrategy(EColor player, EPlayerType playerType, std::unique_ptr<IMoveStrategy> strategy);
+
 private:
     static bool IsValidPlayerCount(int playerCount);
+    static std::size_t ToColorIndex(EColor player);
+    static std::unique_ptr<IMoveStrategy> CreateMoveStrategy(EPlayerType playerType);
 
     void ThrowIfNotStarted() const;
     void ThrowIfStateIsNot(EGameState expectedState, const char* errorMessage) const;
@@ -53,4 +64,6 @@ private:
     int m_diceValue = 0;
     std::optional<EColor> m_winner;
     std::vector<IGameListener*> m_listeners;
+    std::array<EPlayerType, BoardConstants::kColorCount> m_playerTypes{};
+    std::array<std::unique_ptr<IMoveStrategy>, BoardConstants::kColorCount> m_moveStrategies;
 };

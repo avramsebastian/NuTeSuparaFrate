@@ -1,8 +1,10 @@
 #include "Game.h"
 
+#include "AggressiveMoveStrategy.h"
 #include "Board.h"
 #include "BoardConstants.h"
 #include "Dice.h"
+#include "RandomMoveStrategy.h"
 
 #include <algorithm>
 #include <stdexcept>
@@ -152,6 +154,85 @@ void Game::AddListener(IGameListener* listener)
 void Game::RemoveListener(IGameListener* listener)
 {
     std::erase(m_listeners, listener);
+}
+
+void Game::SetPlayerType(EColor player, EPlayerType playerType)
+{
+    SetPlayerStrategy(player, playerType, CreateMoveStrategy(playerType));
+}
+
+EPlayerType Game::GetPlayerType(EColor player) const
+{
+    return m_playerTypes[ToColorIndex(player)];
+}
+
+bool Game::IsComputerTurn() const
+{
+    if (m_state == EGameState::NotStarted || m_state == EGameState::Finished)
+    {
+        return false;
+    }
+    return m_moveStrategies[ToColorIndex(GetCurrentPlayer())] != nullptr;
+}
+
+void Game::PlayComputerTurn()
+{
+    if (!IsComputerTurn())
+    {
+        throw std::logic_error("Game: it is not a computer player's turn");
+    }
+
+    if (m_state == EGameState::WaitingForRoll)
+    {
+        RollDice();
+        if (m_state != EGameState::WaitingForMove)
+        {
+            return;
+        }
+    }
+
+    const EColor player = GetCurrentPlayer();
+    IMoveStrategy& strategy = *m_moveStrategies[ToColorIndex(player)];
+    const int pieceIndex = strategy.ChoosePiece(*m_board, player, m_diceValue, m_board->GetMovablePieces(player, m_diceValue));
+    if (!IsSuccessfulMove(MovePiece(pieceIndex)))
+    {
+        throw std::logic_error("Game: the move strategy chose a piece that cannot move");
+    }
+}
+
+void Game::SetPlayerStrategy(EColor player, EPlayerType playerType, std::unique_ptr<IMoveStrategy> strategy)
+{
+    const std::size_t colorIndex = ToColorIndex(player);
+    if ((playerType == EPlayerType::Human) != (strategy == nullptr))
+    {
+        throw std::invalid_argument("Game: only computer players have a move strategy");
+    }
+    m_playerTypes[colorIndex] = playerType;
+    m_moveStrategies[colorIndex] = std::move(strategy);
+}
+
+std::size_t Game::ToColorIndex(EColor player)
+{
+    const int colorIndex = static_cast<int>(player);
+    if (colorIndex < 0 || colorIndex >= BoardConstants::kColorCount)
+    {
+        throw std::invalid_argument("Game: invalid player color");
+    }
+    return static_cast<std::size_t>(colorIndex);
+}
+
+std::unique_ptr<IMoveStrategy> Game::CreateMoveStrategy(EPlayerType playerType)
+{
+    switch (playerType)
+    {
+    case EPlayerType::Human:
+        return nullptr;
+    case EPlayerType::EasyAI:
+        return std::make_unique<RandomMoveStrategy>();
+    case EPlayerType::HardAI:
+        return std::make_unique<AggressiveMoveStrategy>();
+    }
+    throw std::invalid_argument("Game: unknown player type");
 }
 
 bool Game::IsValidPlayerCount(int playerCount)
