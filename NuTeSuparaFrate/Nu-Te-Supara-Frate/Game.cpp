@@ -1,5 +1,6 @@
 #include "Game.h"
 
+#include "Board.h"
 #include "BoardConstants.h"
 #include "Dice.h"
 
@@ -14,15 +15,20 @@ namespace
 
 std::unique_ptr<IGame> IGame::Produce()
 {
-    return std::make_unique<Game>(std::make_shared<Dice>());
+    return std::make_unique<Game>(std::make_shared<Dice>(), std::make_unique<Board>());
 }
 
-Game::Game(std::shared_ptr<IDice> dice)
+Game::Game(std::shared_ptr<IDice> dice, std::unique_ptr<IBoard> board)
     : m_dice(std::move(dice))
+    , m_board(std::move(board))
 {
     if (!m_dice)
     {
-        throw std::invalid_argument("Game: jocul are nevoie de un zar");
+        throw std::invalid_argument("Game: a dice is required");
+    }
+    if (!m_board)
+    {
+        throw std::invalid_argument("Game: a board is required");
     }
 }
 
@@ -30,10 +36,10 @@ void Game::Start(int playerCount)
 {
     if (!IsValidPlayerCount(playerCount))
     {
-        throw std::invalid_argument("Game: numar de jucatori invalid");
+        throw std::invalid_argument("Game: invalid player count");
     }
 
-    m_board.Reset();
+    m_board->Reset();
     m_players.clear();
     for (int colorIndex = 0; colorIndex < playerCount; ++colorIndex)
     {
@@ -46,17 +52,17 @@ void Game::Start(int playerCount)
 
 int Game::RollDice()
 {
-    ThrowIfStateIsNot(EGameState::WaitingForRoll, "Game: zarul nu poate fi aruncat acum");
+    ThrowIfStateIsNot(EGameState::WaitingForRoll, "Game: the dice cannot be rolled now");
 
     const int diceValue = m_dice->Roll();
     if (!BoardConstants::IsValidDiceValue(diceValue))
     {
-        throw std::out_of_range("Game: zarul a dat o valoare invalida");
+        throw std::out_of_range("Game: the dice returned an invalid value");
     }
 
     const EColor player = GetCurrentPlayer();
     m_diceValue = diceValue;
-    const bool canMove = !m_board.GetMovablePieces(player, diceValue).empty();
+    const bool canMove = !m_board->GetMovablePieces(player, diceValue).empty();
     if (canMove)
     {
         m_state = EGameState::WaitingForMove;
@@ -66,28 +72,24 @@ int Game::RollDice()
         EndTurn();
     }
 
-    NotifyListeners([player, diceValue](IGameListener& listener) { listener.OnDiceRolled(player, diceValue); });
-    if (!canMove)
-    {
-        NotifyEndOfTurn(player);
-    }
+    NotifyDiceRolled(player, diceValue, canMove);
     return diceValue;
 }
 
 EMoveResult Game::MovePiece(int pieceIndex)
 {
-    ThrowIfStateIsNot(EGameState::WaitingForMove, "Game: niciun pion nu poate fi mutat acum");
+    ThrowIfStateIsNot(EGameState::WaitingForMove, "Game: no piece can be moved now");
 
     const EColor player = GetCurrentPlayer();
     const PieceId movedPieceId{ player, pieceIndex };
-    const EMoveResult result = m_board.MovePiece(movedPieceId, m_diceValue);
+    std::optional<PieceId> capturedPieceId;
+    const EMoveResult result = m_board->MovePiece(movedPieceId, m_diceValue, capturedPieceId);
     if (!IsSuccessfulMove(result))
     {
         return result;
     }
 
-    const std::optional<PieceId> capturedPieceId = m_board.GetLastCapturedPiece();
-    if (m_board.AreAllPiecesHome(player))
+    if (m_board->AreAllPiecesHome(player))
     {
         FinishGame(player);
     }
@@ -96,13 +98,7 @@ EMoveResult Game::MovePiece(int pieceIndex)
         EndTurn();
     }
 
-    const int newProgress = m_board.GetPiece(movedPieceId).GetProgress();
-    NotifyListeners([movedPieceId, newProgress](IGameListener& listener) { listener.OnPieceMoved(movedPieceId, newProgress); });
-    if (capturedPieceId.has_value())
-    {
-        NotifyListeners([capturedPieceId](IGameListener& listener) { listener.OnPieceCaptured(*capturedPieceId); });
-    }
-    NotifyEndOfTurn(player);
+    NotifyPieceMoved(player, movedPieceId, capturedPieceId);
     return result;
 }
 
@@ -128,7 +124,7 @@ std::vector<int> Game::GetMovablePieces() const
     {
         return {};
     }
-    return m_board.GetMovablePieces(GetCurrentPlayer(), m_diceValue);
+    return m_board->GetMovablePieces(GetCurrentPlayer(), m_diceValue);
 }
 
 std::optional<EColor> Game::GetWinner() const
@@ -138,14 +134,14 @@ std::optional<EColor> Game::GetWinner() const
 
 const IPiece& Game::GetPiece(PieceId id) const
 {
-    return m_board.GetPiece(id);
+    return m_board->GetPiece(id);
 }
 
 void Game::AddListener(IGameListener* listener)
 {
     if (listener == nullptr)
     {
-        throw std::invalid_argument("Game: listener invalid");
+        throw std::invalid_argument("Game: invalid listener");
     }
     if (!IsRegistered(listener))
     {
@@ -167,7 +163,7 @@ void Game::ThrowIfNotStarted() const
 {
     if (m_state == EGameState::NotStarted)
     {
-        throw std::logic_error("Game: jocul nu a inceput");
+        throw std::logic_error("Game: the game has not started");
     }
 }
 
@@ -214,6 +210,26 @@ void Game::NotifyListeners(const std::function<void(IGameListener&)>& notify) co
             notify(*listener);
         }
     }
+}
+
+void Game::NotifyDiceRolled(EColor player, int diceValue, bool canMove) const
+{
+    NotifyListeners([player, diceValue](IGameListener& listener) { listener.OnDiceRolled(player, diceValue); });
+    if (!canMove)
+    {
+        NotifyEndOfTurn(player);
+    }
+}
+
+void Game::NotifyPieceMoved(EColor player, PieceId movedPieceId, std::optional<PieceId> capturedPieceId) const
+{
+    const int newProgress = m_board->GetPiece(movedPieceId).GetProgress();
+    NotifyListeners([movedPieceId, newProgress](IGameListener& listener) { listener.OnPieceMoved(movedPieceId, newProgress); });
+    if (capturedPieceId.has_value())
+    {
+        NotifyListeners([capturedPieceId](IGameListener& listener) { listener.OnPieceCaptured(*capturedPieceId); });
+    }
+    NotifyEndOfTurn(player);
 }
 
 void Game::NotifyEndOfTurn(EColor playerWhoPlayed) const

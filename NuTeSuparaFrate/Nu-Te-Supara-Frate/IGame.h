@@ -16,7 +16,7 @@ class IGame
 {
 public:
     static constexpr int kMinPlayerCount = 2;
-    static constexpr int kMaxPlayerCount = BoardConstants::kPlayerCount;
+    static constexpr int kMaxPlayerCount = BoardConstants::kColorCount;
 
     static std::unique_ptr<IGame> Produce();
 

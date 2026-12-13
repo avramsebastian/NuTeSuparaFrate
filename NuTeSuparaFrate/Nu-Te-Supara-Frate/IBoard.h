@@ -17,13 +17,11 @@ public:
 
     virtual EMoveResult CheckMove(PieceId id, int diceValue) const = 0;
 
-    virtual EMoveResult MovePiece(PieceId id, int diceValue) = 0;
+    virtual EMoveResult MovePiece(PieceId id, int diceValue, std::optional<PieceId>& capturedPiece) = 0;
 
     virtual std::vector<int> GetMovablePieces(EColor color, int diceValue) const = 0;
 
     virtual bool AreAllPiecesHome(EColor color) const = 0;
-
-    virtual std::optional<PieceId> GetLastCapturedPiece() const = 0;
 
     virtual void Reset() = 0;
 };

@@ -3,6 +3,7 @@
 #include "IBoard.h"
 #include "Piece.h"
 
+#include <cstddef>
 #include <optional>
 #include <vector>
 
@@ -13,15 +14,14 @@ public:
 
     const IPiece& GetPiece(PieceId id) const override;
     EMoveResult CheckMove(PieceId id, int diceValue) const override;
-    EMoveResult MovePiece(PieceId id, int diceValue) override;
+    EMoveResult MovePiece(PieceId id, int diceValue, std::optional<PieceId>& capturedPiece) override;
     std::vector<int> GetMovablePieces(EColor color, int diceValue) const override;
     bool AreAllPiecesHome(EColor color) const override;
-    std::optional<PieceId> GetLastCapturedPiece() const override;
     void Reset() override;
 
 private:
     static bool IsValidPieceId(PieceId id);
-    static int ToStorageIndex(PieceId id);
+    static std::size_t ToStorageIndex(PieceId id);
 
     Piece& GetPieceRef(PieceId id);
     const Piece& GetPieceRef(PieceId id) const;
@@ -32,5 +32,4 @@ private:
     std::optional<PieceId> FindOpponentOnTrackSquare(EColor movingColor, int trackSquare) const;
 
     std::vector<Piece> m_pieces;
-    std::optional<PieceId> m_lastCapturedPiece;
 };

@@ -55,7 +55,7 @@ void Piece::SetProgress(int progress)
 {
     if (progress < kBaseProgress || progress > kLastHomeProgress)
     {
-        throw std::out_of_range("Piece::SetProgress: progres in afara tablei");
+        throw std::out_of_range("Piece::SetProgress: progress is outside the board");
     }
     m_progress = progress;
 }

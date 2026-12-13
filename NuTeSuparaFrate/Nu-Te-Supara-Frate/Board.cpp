@@ -9,8 +9,8 @@ using namespace BoardConstants;
 
 Board::Board()
 {
-    m_pieces.reserve(kPlayerCount * kPiecesPerPlayer);
-    for (int colorIndex = 0; colorIndex < kPlayerCount; ++colorIndex)
+    m_pieces.reserve(kColorCount * kPiecesPerPlayer);
+    for (int colorIndex = 0; colorIndex < kColorCount; ++colorIndex)
     {
         for (int pieceIndex = 0; pieceIndex < kPiecesPerPlayer; ++pieceIndex)
         {
@@ -59,8 +59,9 @@ EMoveResult Board::CheckMove(PieceId id, int diceValue) const
     return EMoveResult::Moved;
 }
 
-EMoveResult Board::MovePiece(PieceId id, int diceValue)
+EMoveResult Board::MovePiece(PieceId id, int diceValue, std::optional<PieceId>& capturedPiece)
 {
+    capturedPiece.reset();
     const EMoveResult result = CheckMove(id, diceValue);
     if (!IsSuccessfulMove(result))
     {
@@ -70,13 +71,11 @@ EMoveResult Board::MovePiece(PieceId id, int diceValue)
     Piece& piece = GetPieceRef(id);
     const int targetProgress = ComputeTargetProgress(piece, diceValue);
 
-    m_lastCapturedPiece.reset();
     if (result == EMoveResult::Captured)
     {
         const int targetSquare = ProgressToTrackSquare(id.color, targetProgress);
-        const std::optional<PieceId> capturedId = FindOpponentOnTrackSquare(id.color, targetSquare);
-        GetPieceRef(*capturedId).ReturnToBase();
-        m_lastCapturedPiece = capturedId;
+        capturedPiece = FindOpponentOnTrackSquare(id.color, targetSquare);
+        GetPieceRef(*capturedPiece).ReturnToBase();
     }
 
     piece.SetProgress(targetProgress);
@@ -112,44 +111,38 @@ bool Board::AreAllPiecesHome(EColor color) const
     return true;
 }
 
-std::optional<PieceId> Board::GetLastCapturedPiece() const
-{
-    return m_lastCapturedPiece;
-}
-
 void Board::Reset()
 {
     for (Piece& piece : m_pieces)
     {
         piece.ReturnToBase();
     }
-    m_lastCapturedPiece.reset();
 }
 
 bool Board::IsValidPieceId(PieceId id)
 {
     const int colorIndex = static_cast<int>(id.color);
-    return colorIndex >= 0 && colorIndex < kPlayerCount
+    return colorIndex >= 0 && colorIndex < kColorCount
         && id.index >= 0 && id.index < kPiecesPerPlayer;
 }
 
-int Board::ToStorageIndex(PieceId id)
+std::size_t Board::ToStorageIndex(PieceId id)
 {
-    return static_cast<int>(id.color) * kPiecesPerPlayer + id.index;
+    if (!IsValidPieceId(id))
+    {
+        throw std::out_of_range("Board: invalid piece id");
+    }
+    return static_cast<std::size_t>(static_cast<int>(id.color) * kPiecesPerPlayer + id.index);
 }
 
 Piece& Board::GetPieceRef(PieceId id)
 {
-    return const_cast<Piece&>(static_cast<const Board&>(*this).GetPieceRef(id));
+    return m_pieces[ToStorageIndex(id)];
 }
 
 const Piece& Board::GetPieceRef(PieceId id) const
 {
-    if (!IsValidPieceId(id))
-    {
-        throw std::out_of_range("Board: id de pion invalid");
-    }
-    return m_pieces[static_cast<std::size_t>(ToStorageIndex(id))];
+    return m_pieces[ToStorageIndex(id)];
 }
 
 int Board::ComputeTargetProgress(const Piece& piece, int diceValue)
