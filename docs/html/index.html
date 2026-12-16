@@ -113,7 +113,7 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('index.html',''
 </div><!--header-->
 <div class="contents">
 <div class="textblock"><p><a class="anchor" id="md_docs_2mainpage"></a></p>
-<p>A C++ implementation of the board game "Nu te supara, frate!", for 2 to 4 players or one player against the computer.</p>
+<p>This is the documentation of the game logic of a C++ implementation of the board game "Nu te supara, frate!", for 2 to 4 players or one player against the computer.</p>
 <h1 class="doxsection"><a class="anchor" id="autotoc_md1"></a>
 Projects</h1>
 <table class="markdownTable">
@@ -122,7 +122,7 @@ Projects</h1>
 <tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone"><span class="tt">Nu-Te-Supara-Frate</span>  </td><td class="markdownTableBodyNone">static library  </td><td class="markdownTableBodyNone">the game logic: rules, turns, board, dice and computer players  </td></tr>
 <tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><span class="tt"><a class="el" href="class_nu_te_supara_frate_u_i.html" title="The main window: the menus, the board and the game information.">NuTeSuparaFrateUI</a></span>  </td><td class="markdownTableBodyNone">Qt application  </td><td class="markdownTableBodyNone">the menus, the board drawing and the game information  </td></tr>
+<td class="markdownTableBodyNone"><span class="tt">NuTeSuparaFrateUI</span>  </td><td class="markdownTableBodyNone">Qt application  </td><td class="markdownTableBodyNone">the menus, the board drawing and the game information  </td></tr>
 <tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone"><span class="tt">Tests</span>  </td><td class="markdownTableBodyNone">Google Test  </td><td class="markdownTableBodyNone">unit tests for the game logic, with Google Mock  </td></tr>
 </table>
@@ -147,7 +147,7 @@ Game modes</h1>
 Design patterns</h1>
 <ul>
 <li><b>Factory</b>: <a class="el" href="class_i_game.html#ad5b87b6ef1afdda55ace292432b0972a" title="Creates a new game (Factory Method).">IGame::Produce</a> creates a <a class="el" href="class_game.html" title="The implementation of IGame: turns, rules, notifications and computer players.">Game</a> with a real <a class="el" href="class_dice.html" title="A six-sided dice that returns random values from 1 to 6.">Dice</a> and <a class="el" href="class_board.html" title="The board with the pieces of all four colors and the movement rules.">Board</a>; the caller sees only <a class="el" href="class_i_game.html" title="A game of &quot;Nu te supara, frate!&quot;.">IGame</a>.</li>
-<li><b>Observer</b>: <a class="el" href="class_game.html" title="The implementation of IGame: turns, rules, notifications and computer players.">Game</a> notifies every registered <a class="el" href="class_i_game_listener.html" title="Receives the events of a game.">IGameListener</a> about dice rolls, moves, captures, turn changes and the end of the game. The main window, <a class="el" href="class_nu_te_supara_frate_u_i.html" title="The main window: the menus, the board and the game information.">NuTeSuparaFrateUI</a>, is a listener.</li>
+<li><b>Observer</b>: <a class="el" href="class_game.html" title="The implementation of IGame: turns, rules, notifications and computer players.">Game</a> notifies every registered <a class="el" href="class_i_game_listener.html" title="Receives the events of a game.">IGameListener</a> about dice rolls, moves, captures, turn changes and the end of the game. The main window of the UI is a listener.</li>
 <li><b>Strategy</b>: <a class="el" href="class_i_move_strategy.html" title="Chooses which piece a computer player moves.">IMoveStrategy</a> chooses the piece a computer player moves. <a class="el" href="class_random_move_strategy.html" title="Strategy of the easy computer player: moves a random piece.">RandomMoveStrategy</a> is used for the easy level and <a class="el" href="class_aggressive_move_strategy.html" title="Strategy of the hard computer player: attacks whenever it can.">AggressiveMoveStrategy</a> for the hard level. <a class="el" href="class_game.html" title="The implementation of IGame: turns, rules, notifications and computer players.">Game</a> is the context and creates the strategy from the <a class="el" href="_e_player_type_8h.html#adadd57f54ca62966521afc1a92ff5f42" title="Who controls a player.">EPlayerType</a> given to <a class="el" href="class_i_game.html#a65cec30e1dd2ae88ab7dec18230209a0" title="Sets who controls a player.">IGame::SetPlayerType</a>.</li>
 <li><b>Dependency injection</b>: <a class="el" href="class_game.html" title="The implementation of IGame: turns, rules, notifications and computer players.">Game</a> receives an <a class="el" href="class_i_dice.html" title="A dice that the game rolls on every turn.">IDice</a> and an <a class="el" href="class_i_board.html" title="The board with all the pieces and the movement rules.">IBoard</a> through its constructor, so tests can use mock objects. </li>
 </ul>

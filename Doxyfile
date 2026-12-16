@@ -4,8 +4,7 @@ OUTPUT_DIRECTORY       = docs
 OUTPUT_LANGUAGE        = English
 
 INPUT                  = docs/mainpage.md \
-                         NuTeSuparaFrate/Nu-Te-Supara-Frate \
-                         NuTeSuparaFrate/NuTeSuparaFrateUI
+                         NuTeSuparaFrate/Nu-Te-Supara-Frate
 FILE_PATTERNS          = *.h
 RECURSIVE              = NO
 USE_MDFILE_AS_MAINPAGE = docs/mainpage.md

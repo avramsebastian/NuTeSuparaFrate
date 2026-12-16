@@ -59,7 +59,7 @@ New API members in `IGame`: `SetPlayerType`, `GetPlayerType`, `IsComputerTurn` a
 
 ## Documentation
 
-The code is documented with [Doxygen](https://www.doxygen.nl) comments in the header files of the game logic and of the UI. The configuration is in `Doxyfile` and the main page of the documentation is `docs/mainpage.md`.
+The code is documented with [Doxygen](https://www.doxygen.nl) comments in the header files of the game logic (the `Nu-Te-Supara-Frate` project). The configuration is in `Doxyfile` and the main page of the documentation is `docs/mainpage.md`.
 
 To generate the documentation:
 

@@ -1,5 +1,4 @@
 var searchData=
 [
-  ['piece_0',['Piece',['../class_piece.html',1,'']]],
-  ['pieceid_1',['PieceId',['../struct_piece_id.html',1,'']]]
+  ['randommovestrategy_0',['RandomMoveStrategy',['../class_random_move_strategy.html',1,'']]]
 ];

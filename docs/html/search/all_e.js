@@ -8,6 +8,5 @@ var searchData=
   ['returntobase_5',['ReturnToBase',['../class_piece.html#a1ca645716c8e4210556b31a1e9f18ae0',1,'Piece']]],
   ['roll_6',['Roll',['../class_dice.html#a7faf8b41506d02a428ece81d1efcf9ef',1,'Dice::Roll()'],['../class_i_dice.html#a54a49b7d808713c7faee672a7509e62e',1,'IDice::Roll()']]],
   ['rolldice_7',['RollDice',['../class_game.html#a41d378ed756cc4dd77e9f77468b4d3ce',1,'Game::RollDice()'],['../class_i_game.html#a341d6367cdf939fdfe3174c41af64c09',1,'IGame::RollDice()']]],
-  ['rolldice_8',['rollDice',['../class_nu_te_supara_frate_u_i.html#aafeb2ed615327efcba6da54bf3b4f7a8',1,'NuTeSuparaFrateUI']]],
-  ['rules_9',['Game rules',['../index.html#autotoc_md2',1,'']]]
+  ['rules_8',['Game rules',['../index.html#autotoc_md2',1,'']]]
 ];
