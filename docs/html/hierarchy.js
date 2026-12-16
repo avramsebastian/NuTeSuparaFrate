@@ -9,9 +9,7 @@ var hierarchy =
     [ "IGame", "class_i_game.html", [
       [ "Game", "class_game.html", null ]
     ] ],
-    [ "IGameListener", "class_i_game_listener.html", [
-      [ "NuTeSuparaFrateUI", "class_nu_te_supara_frate_u_i.html", null ]
-    ] ],
+    [ "IGameListener", "class_i_game_listener.html", null ],
     [ "IMoveStrategy", "class_i_move_strategy.html", [
       [ "AggressiveMoveStrategy", "class_aggressive_move_strategy.html", null ],
       [ "RandomMoveStrategy", "class_random_move_strategy.html", null ]
@@ -19,11 +17,5 @@ var hierarchy =
     [ "IPiece", "class_i_piece.html", [
       [ "Piece", "class_piece.html", null ]
     ] ],
-    [ "PieceId", "struct_piece_id.html", null ],
-    [ "QMainWindow", null, [
-      [ "NuTeSuparaFrateUI", "class_nu_te_supara_frate_u_i.html", null ]
-    ] ],
-    [ "QWidget", null, [
-      [ "BoardWidget", "class_board_widget.html", null ]
-    ] ]
+    [ "PieceId", "struct_piece_id.html", null ]
 ];

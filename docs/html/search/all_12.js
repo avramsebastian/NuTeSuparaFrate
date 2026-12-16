@@ -1,5 +1,4 @@
 var searchData=
 [
-  ['waitingformove_0',['WaitingForMove',['../_e_game_state_8h.html#a7133e20455d8cea75b1a4806d1a6732bacf14e020b807535d5b1616dc143cdeec',1,'EGameState.h']]],
-  ['waitingforroll_1',['WaitingForRoll',['../_e_game_state_8h.html#a7133e20455d8cea75b1a4806d1a6732ba4d613737f5f5ed28fa4aa9cb9f142914',1,'EGameState.h']]]
+  ['yellow_0',['Yellow',['../_e_color_8h.html#ad6cc038284f8b6b7ed6bb30231ea7895a51e6cd92b6c45f9affdc158ecca2b8b8',1,'EColor.h']]]
 ];

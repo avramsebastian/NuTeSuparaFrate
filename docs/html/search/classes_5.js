@@ -1,4 +1,5 @@
 var searchData=
 [
-  ['nutesuparafrateui_0',['NuTeSuparaFrateUI',['../class_nu_te_supara_frate_u_i.html',1,'']]]
+  ['piece_0',['Piece',['../class_piece.html',1,'']]],
+  ['pieceid_1',['PieceId',['../struct_piece_id.html',1,'']]]
 ];

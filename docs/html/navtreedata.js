@@ -60,8 +60,7 @@ var NAVTREE =
 
 var NAVTREEINDEX =
 [
-"_aggressive_move_strategy_8h.html",
-"class_nu_te_supara_frate_u_i.html#adc94d9dde81dce3d0382eab57ffb6e73"
+"_aggressive_move_strategy_8h.html"
 ];
 
 const SYNCONMSG = 'click to disable panel synchronization';

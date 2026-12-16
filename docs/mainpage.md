@@ -1,6 +1,6 @@
 # Nu te supara, frate!
 
-A C++ implementation of the board game "Nu te supara, frate!", for 2 to 4 players or one player against the computer.
+This is the documentation of the game logic of a C++ implementation of the board game "Nu te supara, frate!", for 2 to 4 players or one player against the computer.
 
 ## Projects
 
@@ -29,6 +29,6 @@ The UI uses the game logic only through interfaces and enums: IGame, IGameListen
 ## Design patterns
 
 - **Factory**: IGame::Produce creates a Game with a real Dice and Board; the caller sees only IGame.
-- **Observer**: Game notifies every registered IGameListener about dice rolls, moves, captures, turn changes and the end of the game. The main window, NuTeSuparaFrateUI, is a listener.
+- **Observer**: Game notifies every registered IGameListener about dice rolls, moves, captures, turn changes and the end of the game. The main window of the UI is a listener.
 - **Strategy**: IMoveStrategy chooses the piece a computer player moves. RandomMoveStrategy is used for the easy level and AggressiveMoveStrategy for the hard level. Game is the context and creates the strategy from the EPlayerType given to IGame::SetPlayerType.
 - **Dependency injection**: Game receives an IDice and an IBoard through its constructor, so tests can use mock objects.
